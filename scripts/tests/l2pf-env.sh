@@ -15,7 +15,7 @@ check() { # check <launcher> <L2PF> <want TF_GLM_L2PF value>
   if [[ "$got" == "$want" ]]; then echo "l2pf-env ($script): L2PF=$l2pf: pass"
   else echo "l2pf-env ($script): L2PF=$l2pf: FAIL (got '${got}', want '$want')" >&2; fails=1; fi
 }
-for s in start.sh start-tp4-switchless.sh; do
+for s in scripts/start-common.sh start-tp4-switchless.sh; do
   check "$s" 0 0
   check "$s" 1 1
 done

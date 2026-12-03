@@ -5,9 +5,9 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
-# The functions alone, from start.sh (sourcing start.sh would run the start).
-fns=$(awk '/^(funded_cache_gib|last_archive|check_cache_min)\(\) \{/ { on = 1 } on { print } on && /^\}/ { on = 0 }' start.sh)
-[[ "$fns" == *'funded_cache_gib()'* && "$fns" == *'check_cache_min()'* ]] || { echo 'functions not found in start.sh' >&2; exit 1; }
+# The functions alone, from scripts/start-common.sh (sourcing would run the start).
+fns=$(awk '/^(funded_cache_gib|last_archive|check_cache_min)\(\) \{/ { on = 1 } on { print } on && /^\}/ { on = 0 }' scripts/start-common.sh)
+[[ "$fns" == *'funded_cache_gib()'* && "$fns" == *'check_cache_min()'* ]] || { echo 'functions not found in scripts/start-common.sh' >&2; exit 1; }
 head='[tensorfold] CUDA sm_121 device 0 (NVIDIA GB10, memory shared with the host): model 83.29 GiB; 8 streams at once, the engine'"'"'s own and 7 more taking 2056 pages of 512 rows (6.26 GiB) as they need them (enough for one at a 1048576-token window), 417 MiB fixed each, of 18.9 GiB left after a 9.5 GiB reserve; prompts in passes of up to 4096 rows'
 line() { printf '%s%s; own glue kernels\n' "$head" "$1"; }
 

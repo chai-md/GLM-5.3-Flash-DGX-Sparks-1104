@@ -360,6 +360,21 @@ prepare_image() {
 }
 
 # --- weights -------------------------------------------------------------------------------------------------------
+
+# 1.3.8 refuses a cross-host pair without one shared key: the same 32-byte file on both ranks.
+ensure_rank_secret() {
+  local head="$STATE_DIR/rank.secret" key
+  if [[ "$DRY_RUN" == 1 ]]; then
+    plan "ensure a shared rank secret at $head and $WORKER_STATE_DIR/rank.secret"
+    return
+  fi
+  mkdir -p "$STATE_DIR"
+  [[ -s "$head" ]] || { head -c 32 /dev/urandom | base64 | tr -d '\n' > "$head"; }
+  chmod 600 "$head"
+  key=$(cat "$head")
+  wsh "mkdir -p '$WORKER_STATE_DIR' && printf '%s' '$key' > '$WORKER_STATE_DIR/rank.secret' && chmod 600 '$WORKER_STATE_DIR/rank.secret'"
+}
+
 weights_ready() { [[ -f "$1/config.json" && -f "$1/.revision" && "$(cat "$1/.revision")" == "$2" ]]; }
 drafter_ready() { [[ -f "$DFLASH2_DIR/config.json" ]] && compgen -G "$DFLASH2_DIR/*.safetensors" >/dev/null; }
 
@@ -550,7 +565,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     --image) prepare_image; ship_image ;;
     --weights) check_weights_access; prepare_weights; model_overlay; prepare_worker_weights ;;
     --check) [[ "$DRY_RUN" == 1 ]] || { check_gpu; check_memory; image_ready || fail E_IMAGE "Build the image first: scripts/prepare.sh --image ($IMAGE)."; }; check_link ;;
-    *) check_weights_access; prepare_image; ship_image; prepare_weights; model_overlay; check_link; prepare_worker_weights ;;
+    *) check_weights_access; prepare_image; ship_image; prepare_weights; model_overlay; check_link; ensure_rank_secret; prepare_worker_weights ;;
   esac
   log 'Prepared. Start the API with ./start.sh.'
 fi

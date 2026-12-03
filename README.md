@@ -676,3 +676,16 @@ in [NOTICE.md](NOTICE.md).
 
 Apache License 2.0: see [LICENSE](LICENSE). Downloaded software and weights keep their own terms; DFlash2's weights are
 CC BY-NC-ND 4.0.
+
+## Branch `tf138` (this branch)
+
+The engine pin is upstream `main` at `ac6fd5664` (v1.3.8-143, 2026-12-03) with one engine patch,
+`patches/engine/0001-glm-cuda-prefill-e-series-and-paged-fp8.patch`. It carries the prompt/decode work measured on
+this pair: paired drafter prefill, the two-stage packed prompt GEMM, the EXL3 prompt tail, the EXL3P K12 prompt
+loop, fused sparse and dense MLA, the KDA step grid, the prompt-scratch aliasing that frees ~1.9 GiB a rank, the
+StairCut/shared-round cap, and E4M3 KV caches on the page pool (so `--kv-cache fp8` runs with `TF_KV_PAGES=on`).
+
+`scripts/config.sh` turns the fast paths on (this engine keeps them behind flags) and sets the rank secret; the
+first start writes the same 32-byte key to both ranks' state directory. Measured on two GB10s at 1M context and
+8 streams: prefill 1,780 tok/s at 16K and 64K, decode 39.2 / 50.3 tok/s prose / code, c8 102.9 tok/s, greedy
+output identical to the pre-tf138 build (`bc4d7640ed0b` / `3dbb0dbaf761`).

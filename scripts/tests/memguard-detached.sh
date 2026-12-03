@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# The memory guard start.sh leaves behind must hold none of start.sh's stdin, stdout or stderr: a caller such as
-# `ssh spark './start.sh'` waits for the last writer of its pipe, and a guard that kept the pipe open kept the ssh
+# The memory guard scripts/start-common.sh leaves behind must hold none of scripts/start-common.sh's stdin, stdout or stderr: a caller such as
+# `ssh spark './scripts/start-common.sh'` waits for the last writer of its pipe, and a guard that kept the pipe open kept the ssh
 # session open with it (issue 7). The test runs start_memguard with pipes on all three and reads the guard's
 # descriptors from /proc.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
-# The function alone, from start.sh (sourcing start.sh would run the start).
-fn=$(awk '/^start_memguard\(\) \{/ { on = 1 } on { print } on && /^\}/ { exit }' start.sh)
-[[ -n "$fn" ]] || { echo 'start_memguard not found in start.sh' >&2; exit 1; }
+# The function alone, from scripts/start-common.sh (sourcing scripts/start-common.sh would run the start).
+fn=$(awk '/^start_memguard\(\) \{/ { on = 1 } on { print } on && /^\}/ { exit }' scripts/start-common.sh)
+[[ -n "$fn" ]] || { echo 'start_memguard not found in scripts/start-common.sh' >&2; exit 1; }
 { cat <<'SCRIPT'
 set -u
 docker() { echo true; }

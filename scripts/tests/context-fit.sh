@@ -46,5 +46,5 @@ check_script() {
   echo "context-fit ($script): pass"
 }
 
-check_script start.sh
+check_script scripts/start-common.sh
 check_script start-tp4-switchless.sh

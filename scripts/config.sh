@@ -29,7 +29,13 @@ unset _cfg_key _cfg_line _cfg_value
 
 # --- pinned engine build (hashed into the image tag with docker/ and patches/engine/*.patch) ----------------------
 TF_REPO="${TF_REPO:-https://github.com/ashhart/TensorFold.git}"
-TF_REF="${TF_REF:-81de26f649677aa72ae0034d4af6e010cd947038}"
+TF_REF="${TF_REF:-ac6fd5664b1a7e5bf0a9a517cb0b8f5f2d4904b0}"   # upstream main, v1.3.8-143 (2026-12-03)
+
+# tf138: this line's engine keeps the E1-E5 fast paths and the paged fp8 KV behind flags (earlier recipe builds
+# had them compiled in), and 1.3.8 needs one shared rank secret for the cross-host liveness line.
+export TF_GLM_MLA_FUSED=1 TF_GLM_MLA_DENSE_FUSED=1 TF_GLM_BUF_ALIAS=1 TF_GLM_KDA_GRID=1
+export TF_GLM_EXL3P=1 TF_GLM_MM_S2=1 TF_GLM_EXL3_PROMPT_TAIL=1 TF_GLM_PAIR_DRAFTER=1
+export TF_RANK_SECRET_FILE="${TF_RANK_SECRET_FILE:-/state/rank.secret}"
 ZIG_VERSION="${ZIG_VERSION:-0.17.0}"
 # sha256 of zig-aarch64-linux-0.17.0.tar.xz (ziglang.org/download/index.json).
 ZIG_SHA256="${ZIG_SHA256:-9e8d11661d4ae3bd57702a3832781e23ad151dde5798e16a5ccd503f65234ff8}"
