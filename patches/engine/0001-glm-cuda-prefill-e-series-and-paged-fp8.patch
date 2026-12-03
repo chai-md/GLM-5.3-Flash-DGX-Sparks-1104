@@ -6103,6 +6103,32 @@ index ef3c24fee..880462603 100644
      }
  
      pub fn deinit(st: *State) void {
+diff --git a/zig/tests/cuda/exl3_prompt_k6_tests.zig b/zig/tests/cuda/exl3_prompt_k6_tests.zig
+index ce452120c..7139dac04 100644
+--- a/zig/tests/cuda/exl3_prompt_k6_tests.zig
++++ b/zig/tests/cuda/exl3_prompt_k6_tests.zig
+@@ -196,7 +196,7 @@ pub const Prompt = struct {
+         var at: usize = 0;
+         while (at < p.rows) : (at += p.per) {
+             const n: usize = @min(p.per, p.rows - at);
+-            try p.c.exp.prompt.run(p.c.exp, p.c.router, p.c.s, p.l, p.x + at * D * 2, D, p.pk + at * K * 4, n, p.sc, p.p, p.y + at * K * D * 4, null);
++            try p.c.exp.prompt.run(p.c.exp, p.c.router, p.c.s, p.l, p.x + at * D * 2, D, p.pk + at * K * 4, n, p.sc, p.p, p.y + at * K * D * 4, null, K);
+             if (out) |o| try download(p.c, p.y + at * K * D * 4, o[at * K * D ..][0 .. n * K * D]);
+         }
+     }
+diff --git a/zig/tests/cuda/glm_exl3_compact.zig b/zig/tests/cuda/glm_exl3_compact.zig
+index 5b427c013..93dfb2c93 100644
+--- a/zig/tests/cuda/glm_exl3_compact.zig
++++ b/zig/tests/cuda/glm_exl3_compact.zig
+@@ -34,7 +34,7 @@ fn compact(k: *const Kernels, ek: *const experts.Kernels, stream: cuda.Stream, w
+         const output = if (fused) blk: {
+             const scratch = try common.prompt.scratch(arena, l, cap, top_k);
+             const y = arena + (try common.prompt.bytes(l, cap, top_k));
+-            try k.prompt.run(k, ek.router, stream, l, x + at * x_stride * 2, x_stride, sc.picks, n, scratch, plan_buf, y, null);
++            try k.prompt.run(k, ek.router, stream, l, x + at * x_stride * 2, x_stride, sc.picks, n, scratch, plan_buf, y, null, top_k);
+             break :blk y;
+         } else blk: {
+             const scratch = try common.scratch(arena, l, cap, top_k);
 diff --git a/zig/tests/cuda/glm_ref_fp8.zig b/zig/tests/cuda/glm_ref_fp8.zig
 index afd982ce7..a91841138 100644
 --- a/zig/tests/cuda/glm_ref_fp8.zig
