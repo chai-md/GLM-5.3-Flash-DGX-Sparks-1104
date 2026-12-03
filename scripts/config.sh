@@ -29,7 +29,7 @@ unset _cfg_key _cfg_line _cfg_value
 
 # --- pinned engine build (hashed into the image tag with docker/ and patches/engine/*.patch) ----------------------
 TF_REPO="${TF_REPO:-https://github.com/ashhart/TensorFold.git}"
-TF_REF="${TF_REF:-ac6fd5664b1a7e5bf0a9a517cb0b8f5f2d4904b0}"   # upstream main, v1.3.8-143 (2026-12-03)
+TF_REF="${TF_REF:-5e80d7fd8a9a2ab9f02941875e3c2e9a0484ab6f}"   # upstream main, v1.3.8-498 (2026-12-04)
 
 # tf138: this line's engine keeps the E1-E5 fast paths and the paged fp8 KV behind flags (earlier recipe builds
 # had them compiled in), and 1.3.8 needs one shared rank secret for the cross-host liveness line.

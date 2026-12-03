@@ -1,0 +1,58 @@
+# dgxspark5 (head, rank 0 + API :8888) <-> dgxspark4 (worker, rank 1): direct CX7 link 10.0.4.2 <-> 10.0.4.1.
+# The worker's ssh target is its CX7 address, so nodes.sh finds the link (netdev, RoCE twins, GID) from the route.
+WORKER=chai@10.0.4.1
+FABRIC_PEER=10.0.4.1
+
+# Checkpoints: both Sparks hold the 4 bpw EXL3 pack in the HF cache (@078455ff, byte-identical to the recipe's pinned
+# 76c0b51: same 98 files, sizes and LFS oids) and DFlash2 @bf582e4e, staged as real-file hardlink trees under
+# ~/.cache/aevonix-glm53 (cp -aL --link: no extra bytes) because the containers bind-mount MODEL_DIR/DFLASH2_DIR
+# directly, so a symlinked HF snapshot would not resolve. Nothing to download or send.
+MODEL_SOURCE=local
+MODEL_DIR=$HOME/.cache/aevonix-glm53/model
+DFLASH2_DIR=$HOME/.cache/aevonix-glm53/dflash2
+WORKER_WEIGHTS=check
+
+# README "Performance" served configuration, so our bench stays comparable: PARALLEL=8, HEAD=q8.
+# MEMORY_RESERVE_GIB=10 is the recipe default and what this pair needs: at 9.5 the page pool took 5859 pages and the
+# prompt cache was starved to 0 GiB ("cannot keep one state") on 2026-11-05.
+PARALLEL=8
+HEAD=q8
+MEMORY_RESERVE_GIB=10
+
+# video_url input: the upstream way since 0107-0110 (libtfvideo.so over static FFmpeg 9.0.2 built into the image).
+# Replaces the hand-built tensorfold-glm53-spark:74e19a63a9a5-video image used on 2026-11-06.
+WITH_VIDEO=1
+PORT=8888   # GLM/DSV are exclusive on this pair; keep the fleet-standard endpoint
+# 2026-12-03: upstream main v1.3.8-143 (ac6fd5664) + E1-E6 + rank1 + fp8-pages, on the same base; the label keeps image_ready() true
+# IMAGE unset: the recipe builds and tags tensorfold-glm53-spark:<PATCHES_HASH>
+
+# Prompt cache, specified rather than left to the remainder (upstream README "Long agent sessions", measured on this
+# pair 2026-11-06): CACHE_FIRST=1 sets the cache aside BEFORE the streams whole windows, so PARALLEL=8 shares one
+
+# Prompt cache, specified rather than left to the remainder (upstream README "Long agent sessions", measured on this
+# pair 2026-11-06): CACHE_FIRST=1 sets the cache aside BEFORE the streams' whole windows, so PARALLEL=8 shares one
+# 1M window (2056 pages) and rank 0 funds 9.3-9.7 GiB of cache instead of the 0.7-2.5 GiB the plain path leaves.
+# PROMPT_CACHE_GIB is the ask (a priority, not a floor); PROMPT_CACHE_MIN_GIB makes the start refuse (E_CACHE) rather
+# than go LIVE with a starved cache. Lower the ask (6-8) to trade cache for a second window of pool.
+CACHE_FIRST=1
+# 1M window needs the pool at 2056 pages; with CACHE_FIRST=1 the cache ask must be 6 GiB on this pair
+# (measured 2026-12-02: 1M needs pool 6.82 GiB; reserve 10 GiB funds a 7.6 GiB cache. Auto-fit settles at 250880.)
+PROMPT_CACHE_GIB=8
+PROMPT_CACHE_MIN_GIB=6
+# README "Serve": the pair's local.sh pins the sampler the old deployment used; greedy replies unchanged.
+SERVE_EXTRA_ARGS='--top-k 20'
+# Patch 0110: each stream's latent rows live on one Spark, so the same room holds about twice the tokens and a full
+# 1M window costs half the pages. README: 1-4% decode, greedy replies unchanged; use it with CACHE_FIRST.
+KV_SHARD=1
+# Patch 0109: keep the prompt states on disk too (survives a restart). Disk, not RAM; spark5 has 2.3 TB free.
+LEARN_GIB=0
+
+# 2026-11-26 A/B: DRAFT_CONFIDENCE=0.8 beat the 0.7 controls at c1 (+1.8%) and c8 (+2.1%), quality identical.
+export TF_GLM_DRAFT_CONFIDENCE=0.8
+CONTEXT=1048576
+
+# 2026-12-02: this tree keeps the E-series fast paths behind flags (the stair135 build had them compiled in),
+# and 1.3.8 needs a shared rank secret for the cross-host liveness line.
+export TF_GLM_MLA_FUSED=1 TF_GLM_MLA_DENSE_FUSED=1 TF_GLM_BUF_ALIAS=1 TF_GLM_KDA_GRID=1
+export TF_GLM_EXL3P=1 TF_GLM_MM_S2=1 TF_GLM_EXL3_PROMPT_TAIL=1 TF_GLM_PAIR_DRAFTER=1
+export TF_RANK_SECRET_FILE=/state/rank.secret

@@ -1,8 +1,8 @@
 diff --git a/zig/build/glm_family_host.zig b/zig/build/glm_family_host.zig
-index 11dcf0fda..7b24a42cd 100644
+index b49d2b3a4..edc755e9a 100644
 --- a/zig/build/glm_family_host.zig
 +++ b/zig/build/glm_family_host.zig
-@@ -119,6 +119,7 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
+@@ -122,6 +122,7 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
      const snapshots = b.createModule(.{ .root_source_file = b.path("zig/glm_snapshot_host.zig"), .target = host, .optimize = .debug, .link_libc = true, .imports = &.{ .{ .name = "glm", .module = glm }, .{ .name = "cuda", .module = cuda }, .{ .name = "core", .module = mods.core }, .{ .name = "engine_api", .module = api }, .{ .name = "copies", .module = copies } } });
      const snapshots_run = b.addRunArtifact(b.addTest(.{ .root_module = snapshots }));
      b.step("test-glm-snapshots-host", "Prompt-sized GLM state copies, page budgets and rank ordering without devices").dependOn(&snapshots_run.step);
@@ -2186,7 +2186,7 @@ index 09603042d..55c7cd519 100644
 +    try t.expectEqual(@as(u32, 8), Seen.grid);
 +}
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
-index 840a43515..9e5e0e9c2 100644
+index d5b918ee0..3f90ac1c0 100644
 --- a/zig/src/families/glm/cuda.zig
 +++ b/zig/src/families/glm/cuda.zig
 @@ -25,6 +25,7 @@ pub const weights = @import("cuda_weights.zig");
@@ -2446,10 +2446,10 @@ index b85b328a4..0c1b45ebc 100644
  
  fn writeKeys(k: Kernels, stream: cuda.Stream, l: Layer, c: Caches, s: Scratch, rows: usize, pos: u64) !void {
 diff --git a/zig/src/families/glm/cuda_engine.zig b/zig/src/families/glm/cuda_engine.zig
-index 6949501ff..b740f3449 100644
+index d794da36b..f7bac41e5 100644
 --- a/zig/src/families/glm/cuda_engine.zig
 +++ b/zig/src/families/glm/cuda_engine.zig
-@@ -188,6 +188,21 @@ pub const Engine = struct {
+@@ -190,6 +190,21 @@ pub const Engine = struct {
              gpa.free(e.packs.bits);
          }
          e.m.mm.prompt_fixed_k = o.settings.prompt_fixed_k;
@@ -2471,7 +2471,7 @@ index 6949501ff..b740f3449 100644
          e.m.tiled = o.settings.tiled;
          if (o.settings.tiled) e.m.packs = &e.packs;
          if (held.count == 1 and o.settings.l2pf.want(try ctx.capability(), world)) e.l2pf = try l2pf_mod.L2pf.init(gpa, d, &e.w, o.settings.l2pf);
-@@ -197,8 +212,15 @@ pub const Engine = struct {
+@@ -199,8 +214,15 @@ pub const Engine = struct {
              e.free(0);
              e.seqs.deinit(gpa);
          }
@@ -2488,7 +2488,7 @@ index 6949501ff..b740f3449 100644
          if (o.settings.solo and rank == 0) std.log.info("glm: prompt passes of {d} rows, {d} while another stream decodes", .{ fw.solo_rows, fw.prefill_rows });
          if (world > 1 and rank == 0) std.log.info("glm: a prompt chunk's exchanges in {d} row pieces", .{o.settings.pieces});
          if (pair) e.pair = try prompt_pair.Pair.init(d, &e.w, &e.bp, &e.pieces, o.capacity, joint_experts);
-@@ -296,7 +318,13 @@ pub const Engine = struct {
+@@ -299,7 +321,13 @@ pub const Engine = struct {
  
      pub fn exchange(e: *const Engine) fw.Exchange {
          if (e.local.len > 0) return .local; // the held shares meet in this process
@@ -2679,7 +2679,7 @@ index 6626a9cac..b0410957e 100644
 +    try testing.expectEqual(@as(usize, 96 * 1024 * 1024 + 128 * 1024), tail_4k);
 +}
 diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
-index 4d956ac71..bcf39d2ae 100644
+index 4d39adb2e..30693c431 100644
 --- a/zig/src/families/glm/cuda_forward.zig
 +++ b/zig/src/families/glm/cuda_forward.zig
 @@ -49,6 +49,10 @@ pub const Modules = struct {
@@ -5146,7 +5146,7 @@ index 934c4e7e9..54833c0eb 100644
      const Reader = struct {
          fn at(key: [:0]const u8, world: ?[]const u8, pieces: ?[]const u8) ?[]const u8 {
 diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
-index d2d967386..5aa1aa3ab 100644
+index fed91facb..31cf52d02 100644
 --- a/zig/src/families/glm/cuda_ranks.zig
 +++ b/zig/src/families/glm/cuda_ranks.zig
 @@ -23,6 +23,16 @@ pub const Settings = struct {
@@ -5166,7 +5166,7 @@ index d2d967386..5aa1aa3ab 100644
      index_split: u32 = 2048, // TF_GLM_INDEX_SPLIT: from this position on, rank 0 splits a prompt chunk's indexer rows (0: never)
      heat: ?heat.Bands = null, // TF_HEAT_HIGH and TF_HEAT_LOW (upstream's names): a prompt chunk waits on every rank's hottest zone
      layers: u32 = 0, // TF_GLM_LAYERS: the first this many layers only, a thin model for one-GPU checks (0: all)
-@@ -128,6 +138,70 @@ pub const Settings = struct {
+@@ -129,6 +139,70 @@ pub const Settings = struct {
                  return error.BadSetting;
              }
          }
@@ -5237,7 +5237,7 @@ index d2d967386..5aa1aa3ab 100644
          if (get("TF_GLM_OVERLAP_PIECES")) |v| {
              s.pieces = std.fmt.parseInt(u32, v, 10) catch 0;
              if (s.pieces < 1 or s.pieces > 8) {
-@@ -241,7 +315,7 @@ pub fn toolPieces(s: *Settings, comptime get: *const fn ([:0]const u8) ?[]const
+@@ -246,7 +320,7 @@ pub fn toolPieces(s: *Settings, comptime get: *const fn ([:0]const u8) ?[]const
  
  /// What every rank must agree on, as bytes the communicator carries.
  pub const Fingerprint = extern struct {
@@ -5246,7 +5246,7 @@ index d2d967386..5aa1aa3ab 100644
      world: u32,
      rank: u32,
      kv8: u32 = 0,
-@@ -255,6 +329,16 @@ pub const Fingerprint = extern struct {
+@@ -260,6 +334,16 @@ pub const Fingerprint = extern struct {
      pieces: u32,
      pair: u32, // TF_GLM_PROMPT_PAIR: rank 0's paired steps need the second chunk's buffers on every rank
      pair_experts: u32 = 0, // TF_GLM_PAIR_EXPERTS: every rank sizes the joint plan and twin scratch alike
@@ -5263,7 +5263,7 @@ index d2d967386..5aa1aa3ab 100644
      layers: u32, // TF_GLM_LAYERS (0: all)
      mtp: u32, // 1: the MTP head loads and runs (drafts on); 2: and DFlash2 (--drafter), whose rounds gather
      vision: u32 = 0, // --vision's image tokens (0: off): rank 0 sends image rows every rank must hold
-@@ -296,6 +380,16 @@ pub const Fingerprint = extern struct {
+@@ -301,6 +385,16 @@ pub const Fingerprint = extern struct {
          pieces,
          pair,
          pair_experts,
@@ -5280,7 +5280,7 @@ index d2d967386..5aa1aa3ab 100644
          layers,
          mtp,
          vision,
-@@ -345,6 +439,16 @@ pub const Fingerprint = extern struct {
+@@ -350,6 +444,16 @@ pub const Fingerprint = extern struct {
              .pieces = s.pieces,
              .pair = @intFromBool(s.pair),
              .pair_experts = @intFromBool(s.pair_experts),
@@ -5297,7 +5297,7 @@ index d2d967386..5aa1aa3ab 100644
              .layers = s.layers,
              .mtp = @intFromBool(mtp),
              .roce_multi = @intFromBool(s.roce_multi),
-@@ -389,6 +493,16 @@ pub fn mismatch(all: []const Fingerprint) ?Mismatch {
+@@ -394,6 +498,16 @@ pub fn mismatch(all: []const Fingerprint) ?Mismatch {
              "pieces",
              "pair",
              "pair_experts",
@@ -5314,7 +5314,7 @@ index d2d967386..5aa1aa3ab 100644
              "layers",
              "mtp",
              "vision",
-@@ -519,6 +633,16 @@ fn explain(f: Fingerprint.Field) []const u8 {
+@@ -524,6 +638,16 @@ fn explain(f: Fingerprint.Field) []const u8 {
          .pieces => "TF_GLM_OVERLAP_PIECES",
          .pair => "TF_GLM_PROMPT_PAIR",
          .pair_experts => "TF_GLM_PAIR_EXPERTS",

@@ -679,7 +679,7 @@ CC BY-NC-ND 4.0.
 
 ## Branch `tf138` (this branch)
 
-The engine pin is upstream `main` at `ac6fd5664` (v1.3.8-143, 2026-12-03) with one engine patch,
+The engine pin is upstream `main` at `5e80d7fd8` (v1.3.8-498, 2026-12-04) with one engine patch. Re-basing from `ac6fd5664` (+355 commits) left every number where it was — greedy SHA unchanged, 16K/64K prefill 1,778/1,757 against 1,781/1,767 — so the branch tracks upstream main as a matter of course. `TF_GLM_GRAPHS=1` (verify windows as CUDA graphs, new upstream since) was measured on the pair and is not turned on: decode came out at 39.27/39.28 prose and 50.39/50.55 code against 39.30/39.32 and 49.94/50.67, which is the same speed, for a smaller KV pool (2,283 pages against 2,495).
 `patches/engine/0001-glm-cuda-prefill-e-series-and-paged-fp8.patch`. It carries the prompt/decode work measured on
 this pair: paired drafter prefill, the two-stage packed prompt GEMM, the EXL3 prompt tail, the EXL3P K12 prompt
 loop, fused sparse and dense MLA, the KDA step grid, the prompt-scratch aliasing that frees ~1.9 GiB a rank, the
